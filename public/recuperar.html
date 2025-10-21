@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Recuperar Contraseña</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.1/flowbite.min.css" rel="stylesheet" />
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen">
+    <div class="bg-white p-8 rounded shadow-md w-full max-w-md">
+        <h2 class="text-2xl font-bold text-center text-blue-600 mb-6">Recuperar Contraseña</h2>
+        
+        <input type="email" id="email" placeholder="Correo electrónico" 
+               class="w-full p-3 border rounded mb-4" />
+
+        <button onclick="recoverPassword()" class="w-full bg-blue-600 text-white p-3 rounded hover:bg-blue-700 transition">
+            Enviar Correo de Recuperación
+        </button>
+
+        <div id="message" class="mt-4 text-center text-sm font-semibold"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.2.1/flowbite.min.js"></script>
+
+    <script>
+        async function recoverPassword() {
+            const email = document.getElementById('email').value.trim();
+            const messageDiv = document.getElementById('message');
+
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+            if (!emailRegex.test(email)) {
+                messageDiv.textContent = "Por favor, ingrese un correo válido.";
+                messageDiv.className = "text-red-600";
+                return;
+            }
+
+            try {
+                const res = await fetch('/recover', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await res.json();
+                messageDiv.textContent = data.message;
+
+                if (data.success) {
+                    messageDiv.className = "text-green-600";
+                    setTimeout(() => {
+                        window.location.href = '/resetpassword';
+                    }, 2000);
+                } else {
+                    messageDiv.className = "text-red-600";
+                }
+            } catch (error) {
+                messageDiv.textContent = "Error de conexión.";
+                messageDiv.className = "text-red-600";
+                console.error("Error en fetch /recover:", error);
+            }
+        }
+   
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Registrar Venta</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="bg-blue-600 text-white p-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold">Módulo de Ventas</h1>
+    <a href="home.html" class="bg-gray-300 px-3 py-1 rounded hover:bg-gray-400 text-black">⬅ Volver</a>
+  </header>
+  <!-- --- SECCIÓN CAJA --- -->
+<section id="seccionCaja" class="bg-white p-4 rounded shadow mb-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h3 class="font-semibold">Caja (Sucursal 1)</h3>
+      <div id="estadoCaja" class="text-sm text-gray-600">Cargando estado...</div>
+    </div>
+    <div class="space-x-2">
+      <button id="btnAbrirCaja" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600">Apertura de caja</button>
+      <button id="btnCerrarCaja" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Cierre de caja</button>
+    </div>
+  </div>
+
+  <!-- Modal simple apertura -->
+  <div id="modalApertura" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+    <div class="bg-white p-6 rounded w-96">
+      <h4 class="font-semibold mb-3">Apertura de Caja</h4>
+      <label class="block text-sm">Saldo inicial (Q)</label>
+      <input id="inpSaldoInicial" type="number" step="0.01" class="w-full border rounded px-2 py-1 mb-3" />
+      <div class="flex justify-end space-x-2">
+        <button onclick="cerrarModal('modalApertura')" class="px-3 py-1 rounded border">Cancelar</button>
+        <button onclick="abrirCaja()" class="px-3 py-1 rounded bg-green-500 text-white">Abrir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal cierre -->
+  <div id="modalCierre" class="hidden fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center">
+    <div class="bg-white p-6 rounded w-96">
+      <h4 class="font-semibold mb-3">Cierre de Caja</h4>
+      <div id="infoCajaCierre" class="text-sm mb-2"></div>
+      <label class="block text-sm">Saldo final contado en caja (Q)</label>
+      <input id="inpSaldoFinal" type="number" step="0.01" class="w-full border rounded px-2 py-1 mb-3" />
+      <div class="flex justify-end space-x-2">
+        <button onclick="cerrarModal('modalCierre')" class="px-3 py-1 rounded border">Cancelar</button>
+        <button onclick="cerrarCaja()" class="px-3 py-1 rounded bg-red-500 text-white">Cerrar Caja</button>
+      </div>
+    </div>
+  </div>
+ <button id="btnPdfCaja" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">
+  Descargar PDF
+</button>
+
+
+</section>
+
+
+  <!-- Contenido principal -->
+  <main class="flex-grow p-6 space-y-6">
+    
+    <!-- Cliente y Tipo de Venta -->
+    <section class="bg-white p-6 rounded shadow">
+      <h2 class="text-lg font-semibold mb-4">Datos de la Venta</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium">Cliente</label>
+          <select id="cliente" onchange="mostrarCampoCliente()" class="w-full border rounded px-2 py-1">
+            <option value="">Seleccione cliente</option>
+            <option value="NIT">NIT</option>
+            <option value="Consumidor final">Consumidor final</option>
+            <option value="CUI">CUI</option>
+          </select>
+        </div>
+
+        <!-- Campo dinámico NIT/CUI -->
+        <div id="extraCliente" class="hidden">
+          <label id="extraLabel" class="block text-sm font-medium"></label>
+          <input type="text" id="extraInput" class="w-full border rounded px-2 py-1">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium">Tipo de Venta</label>
+          <select id="tipoVenta" class="border rounded p-1 w-full">
+  <option value="">Seleccione tipo de venta</option>
+  <option value="1">Venta libre</option>
+  <option value="2">Venta con receta</option>
+  <option value="3">Venta institucional</option>
+  <option value="4">Venta por programa o subsidio</option>
+  <option value="5">Venta controlada</option>
+</select>
+<!-- Modal de autorización admin -->
+<div id="modalAdmin" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+  <div class="bg-white p-6 rounded-lg shadow-lg w-96">
+    <h2 class="text-lg font-bold mb-4">Autorización requerida</h2>
+    <label class="block mb-2">Usuario admin:</label>
+    <input id="adminUser" type="text" class="border rounded p-2 w-full mb-3" />
+
+    <label class="block mb-2">Contraseña:</label>
+    <input id="adminPass" type="password" class="border rounded p-2 w-full mb-3" />
+
+    <div class="flex justify-end gap-2">
+      <button onclick="cerrarModalAdmin()" class="bg-gray-400 px-3 py-1 rounded text-white">Cancelar</button>
+      <button onclick="autorizarAdmin()" class="bg-blue-600 px-3 py-1 rounded text-white">Autorizar</button>
+    </div>
+  </div>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selección de Productos -->
+<section class="bg-white p-6 rounded shadow">
+  <h2 class="text-lg font-semibold mb-4">Agregar Productos</h2>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div>
+      <label class="block text-sm font-medium">Producto</label>
+      <div class="flex gap-2">
+        <input type="hidden" id="producto" /> <!-- guardará id_producto -->
+        <button id="btnSeleccionarProducto" onclick="abrirModalProducto()" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">
+          Seleccione Producto
+        </button>
+      </div>
+    </div>
+    <div>
+      <label class="block text-sm font-medium">Cantidad</label>
+      <input type="number" id="cantidad" class="w-full border rounded px-2 py-1" min="1" value="1">
+    </div>
+    <div class="flex items-end">
+      <button onclick="agregarProducto()" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 w-full">
+        Agregar
+      </button>
+    </div>
+  </div>
+</section>
+<div style="margin-top: 15px;">
+      <input type="text" id="barcodeInput" placeholder="Escanear código de barras..." autofocus />
+      <button class="btn" id="buscarProducto">Buscar Producto</button>
+    </div>
+
+    <!-- Carrito -->
+    <section class="bg-white p-6 rounded shadow">
+      <h2 class="text-lg font-semibold mb-4">Carrito</h2>
+      <table class="w-full border">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="border px-2 py-1">Producto</th>
+            <th class="border px-2 py-1">Lote</th>
+            <th class="border px-2 py-1">Fecha Vencimiento</th>
+            <th class="border px-2 py-1">Cantidad</th>
+            <th class="border px-2 py-1">Precio</th>
+            <th class="border px-2 py-1">Subtotal</th>
+            <th class="border px-2 py-1">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="carrito"></tbody>
+      </table>
+      <div class="text-right mt-4 font-bold">
+        Total: Q<span id="total">0.00</span>
+      </div>
+    </section>
+
+    <!-- Pago -->
+    <section class="bg-white p-6 rounded shadow">
+      <h2 class="text-lg font-semibold mb-4">Método de Pago</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium">Forma de Pago</label>
+          <select id="formaPago" class="w-full border rounded px-2 py-1">
+            <option value="">Seleccione forma</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium">Tipo de Pago</label>
+          <select id="tipoPago" class="border rounded p-1 w-full">
+  <option value="">Seleccione tipo de pago</option>
+  <option value="4">Contado</option>
+  <option value="5">Crédito</option>
+  <option value="6">Mixto</option>
+</select>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Botón Finalizar -->
+    <section class="flex justify-end">
+      <button onclick="registrarVenta()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        💾 Registrar Venta
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-200 text-center p-3 text-sm">
+    © Sistema de Punto de Venta
+  </footer>
+  
+  <!-- Modal Buscar Producto -->
+<div id="modalBuscarProducto" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+  <div class="bg-white p-6 rounded-lg w-[600px] shadow-lg">
+    <h2 class="text-xl font-bold mb-4">Buscar Producto</h2>
+    <input type="text" id="buscadorProductoVenta" placeholder="🔍 Buscar producto..." 
+      class="w-full mb-3 px-3 py-2 border rounded focus:ring-2 focus:ring-blue-400">
+    <div class="overflow-x-auto max-h-64">
+      <table class="min-w-full border border-gray-200 rounded-lg shadow-sm">
+        <thead class="bg-blue-600 text-white">
+          <tr>
+            <th class="p-2 text-left">ID</th>
+            <th class="p-2 text-left">Nombre</th>
+            <th class="p-2 text-left">Precio</th>
+            <th class="p-2 text-center">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaProductosVenta" class="divide-y divide-gray-200 text-gray-700"></tbody>
+      </table>
+    </div>
+    <div class="flex justify-end mt-4">
+      <button onclick="cerrarModalProducto()" class="bg-gray-400 text-white px-4 py-2 rounded">Cerrar</button>
+    </div>
+  </div>
+</div>
+ <!-- MODAL: Devolución -->
+<div id="modalDevolucion" style="display:none; position:fixed; top:20%; left:20%; right:20%; background:#fff; border:1px solid #aaa; padding:20px; border-radius:10px;">
+    <h3>Registrar Devolución</h3>
+    <label>ID de venta:</label>
+    <input type="number" id="idVentaDev" />
+    <br><br>
+    <label>Motivo:</label>
+    <textarea id="motivoDev" rows="3" cols="40"></textarea>
+    <br><br>
+    <button class="btn" id="confirmarDevolucion">Registrar</button>
+    <button class="btn btn-danger" onclick="cerrarModalDevolucion()">Cancelar</button>
+  </div>
+<p id="infoLoteProximo" class="text-sm text-gray-600 mt-2"></p>
+
+
+  <script>
+    let carrito = [];
+    let total = 0;
+    let autorizadoPorAdmin = false;
+
+document.getElementById("tipoVenta").addEventListener("change", (e) => {
+  const valor = parseInt(e.target.value, 10);
+  if (valor === 2 || valor === 5) { 
+    document.getElementById("modalAdmin").classList.remove("hidden");
+  } else {
+    autorizadoPorAdmin = false;
+  }
+});
+
+function cerrarModalAdmin() {
+  document.getElementById("modalAdmin").classList.add("hidden");
+}
+
+async function autorizarAdmin() {
+  const user = document.getElementById("adminUser").value.trim();
+  const pass = document.getElementById("adminPass").value;
+
+  if (!user || !pass) {
+    alert("Ingrese usuario y contraseña del admin");
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: user, password: pass }) 
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      autorizadoPorAdmin = true;
+      cerrarModalAdmin();
+      alert("Autorización concedida por admin.");
+      adminAutorizador = data.username || user;
+    } else {
+      alert("Credenciales inválidas: " + (data.message || ""));
+    }
+  } catch (err) {
+    console.error("Error autorizarAdmin:", err);
+    alert("Error al contactar al servidor");
+  }
+}
+
+    // Mostrar campo dinámico NIT o CUI
+    function mostrarCampoCliente() {
+      const select = document.getElementById("cliente");
+      const extraDiv = document.getElementById("extraCliente");
+      const extraLabel = document.getElementById("extraLabel");
+      const extraInput = document.getElementById("extraInput");
+
+      if (select.value === "NIT") {
+        extraDiv.classList.remove("hidden");
+        extraLabel.textContent = "Ingrese NIT";
+        extraInput.placeholder = "Ej: 1234567-8";
+      } else if (select.value === "CUI") {
+        extraDiv.classList.remove("hidden");
+        extraLabel.textContent = "Ingrese CUI";
+        extraInput.placeholder = "Ej: 1234567890101";
+      } else {
+        extraDiv.classList.add("hidden");
+        extraInput.value = "";
+      }
+    }
+//formas de pago
+    async function cargarFormasPago() {
+    const select = document.getElementById("formaPago");
+    select.innerHTML = '<option value="">Cargando formas de pago...</option>';
+
+    try {
+        const res = await fetch("/formasPago");
+        if (!res.ok) throw new Error("Error al cargar formas de pago");
+        const formas = await res.json();
+
+        if (formas.length === 0) {
+            select.innerHTML = '<option value="">No hay formas de pago registradas</option>';
+            return;
+        }
+
+        select.innerHTML = '<option value="">Seleccione forma</option>';
+        formas.forEach(f => {
+            const opt = document.createElement("option");
+            opt.value = f.id_forma_pago;   
+            opt.textContent = f.descripcion; 
+            select.appendChild(opt);
+        });
+
+    } catch (err) {
+        console.error(err);
+        select.innerHTML = '<option value="">Error cargando formas de pago</option>';
+    }
+}
+
+let productosCache = []; // Guardamos todos los productos
+let productoSeleccionado = null;
+
+// ======== NUEVA FUNCIÓN: Cargar productos ========
+async function cargarProductos() {
+  try {
+    const res = await fetch("/api/productos/select");
+    if (!res.ok) throw new Error("Error al cargar productos");
+    productosCache = await res.json();
+    renderProductos(productosCache); // mostrar todos al inicio
+  } catch (err) {
+    console.error("Error cargando productos:", err);
+    alert("No se pudieron cargar los productos");
+  }
+}
+
+    function eliminarProducto(index) {
+      total = +(total - carrito[index].subtotal).toFixed(2);
+      carrito.splice(index, 1);
+      renderCarrito();
+    }
+
+   function renderProductos(lista) {
+  const tabla = document.getElementById("tablaProductosVenta");
+  tabla.innerHTML = "";
+
+  if (!lista.length) {
+    tabla.innerHTML = `<tr><td colspan="4" class="p-2 text-center text-gray-500">Sin resultados</td></tr>`;
+    return;
+  }
+
+  lista.forEach(p => {
+    const fila = document.createElement("tr");
+    fila.className = "hover:bg-gray-100";
+    fila.innerHTML = `
+      <td class="p-2">${p.id_producto}</td>
+      <td class="p-2">${p.nombre}</td>
+      <td class="p-2 text-right">Q${parseFloat(p.precio_venta || 0).toFixed(2)}</td>
+      <td class="p-2 text-center">
+        <button class="bg-blue-500 text-white px-2 py-1 rounded"
+          onclick="seleccionarProducto(${p.id_producto}, '${p.nombre}', ${p.precio_venta || 0})">
+          Seleccionar
+        </button>
+      </td>
+    `;
+    tabla.appendChild(fila);
+  });
+}
+
+// === Registrar Venta con control de stock ===
+async function registrarVenta() {
+  if (!idCajaActual) {
+    alert("⚠️ No hay una caja abierta. Abre una caja antes de registrar ventas.");
+    return;
+  }
+
+  const cliente = document.getElementById("cliente").value;
+  const tipoVenta = document.getElementById("tipoVenta").value;
+  const formaPago = document.getElementById("formaPago").value;
+  const tipoPago = document.getElementById("tipoPago").value;
+
+  if (!cliente || !tipoVenta || carrito.length === 0 || !formaPago || !tipoPago) {
+    alert("⚠️ Complete todos los campos y agregue productos antes de registrar la venta.");
+    return;
+  }
+
+  // Validar autorización de administrador
+  if ((parseInt(tipoVenta, 10) === 2 || parseInt(tipoVenta, 10) === 5) && !autorizadoPorAdmin) {
+    alert("Se requiere autorización de administrador para este tipo de venta.");
+    return;
+  }
+
+  // Validaciones de NIT y CUI
+  if (cliente === "NIT") {
+    const nitRegex = /^[0-9]+(-[0-9])?$/;
+    if (!nitRegex.test(extraInput)) {
+      alert("Ingrese un NIT válido (Ej: 1234567-8)");
+      return;
+    }
+  }
+  if (cliente === "CUI") {
+    const cuiRegex = /^[0-9]{13}$/;
+    if (!cuiRegex.test(extraInput)) {
+      alert("Ingrese un CUI válido (13 dígitos)");
+      return;
+    }
+  }
+
+  const clienteData = (cliente === "NIT" || cliente === "CUI")
+    ? `${cliente}: ${extraInput}`
+    : cliente;
+
+  // === 🧠 Control de stock previo ===
+  for (const item of carrito) {
+    const stock = await obtenerStockProducto(item.id);
+    if (!stock || stock.cantidad <= 0) {
+      alert(`❌ No hay existencias del producto ${item.nombre}.`);
+      return;
+    }
+    if (item.cantidad > stock.cantidad) {
+      alert(`❌ Stock insuficiente de ${item.nombre}. Disponible: ${stock.cantidad}.`);
+      return;
+    }
+  }
+
+  try {
+    // === 📦 Enviar la venta al backend ===
+    const response = await fetch('/api/ventas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cliente: clienteData,
+        id_tipo_venta: parseInt(tipoVenta, 10),
+        id_tipo_pago: parseInt(tipoPago, 10),
+        carrito,
+        total,
+        id_caja: idCajaActual,
+        id_sucursal: SUCURSAL_DEFAULT
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.success) {
+      alert('✅ Venta registrada con éxito');
+      carrito = [];
+      total = 0;
+      renderCarrito();
+      await fetchCajaActual();
+    } else {
+      alert('❌ Error al registrar la venta: ' + (data.message || ''));
+    }
+  } catch (err) {
+    console.error("Error al registrar venta:", err);
+    alert('❌ Error al registrar la venta en el servidor.');
+  }
+}
+
+
+
+    // --- LÓGICA CAJA ---
+let idCajaActual = null;
+const SUCURSAL_DEFAULT = 1;
+
+async function fetchCajaActual() {
+  try {
+    const res = await fetch(`/api/caja/actual?sucursal=${SUCURSAL_DEFAULT}`);
+    const data = await res.json();
+    const estadoDiv = document.getElementById('estadoCaja');
+    const btnAbrir = document.getElementById('btnAbrirCaja');
+    const btnCerrar = document.getElementById('btnCerrarCaja');
+
+    if (!data.abierta) {
+      estadoDiv.innerHTML = '<strong>Estado:</strong> No hay caja abierta';
+      btnAbrir.disabled = false;
+      btnCerrar.disabled = true;
+    } else {
+      const c = data.caja;
+      idCajaActual = c.id_caja;  
+      estadoDiv.innerHTML = `<strong>Abierta desde:</strong> ${new Date(c.fecha_apertura).toLocaleString()} · <strong>Saldo inicial:</strong> Q${parseFloat(c.saldo_inicial).toFixed(2)} · <strong>Total ventas:</strong> Q${parseFloat(c.total_ventas).toFixed(2)}`;
+      btnAbrir.disabled = true;
+      btnCerrar.disabled = false;
+      btnCerrar.dataset.id_caja = c.id_caja;
+    }
+  } catch (err) {
+    console.error("Error estado caja:", err);
+    document.getElementById('estadoCaja').innerText = 'Error al cargar estado de caja';
+  }
+}
+
+function abrirModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+document.getElementById('btnAbrirCaja').addEventListener('click', () => {
+  document.getElementById('inpSaldoInicial').value = '';
+  abrirModal('modalApertura');
+});
+
+document.getElementById('btnCerrarCaja').addEventListener('click', async () => {
+  // cargar info de caja en modal
+  const id_caja = document.getElementById('btnCerrarCaja').dataset.id_caja;
+  const infoDiv = document.getElementById('infoCajaCierre');
+  // obtener estado actualizado
+  const res = await fetch(`/api/caja/actual?sucursal=${SUCURSAL_DEFAULT}`);
+  const data = await res.json();
+  if (data.abierta) {
+    const c = data.caja;
+    infoDiv.innerHTML = `Caja #${c.id_caja} · Abierta: ${new Date(c.fecha_apertura).toLocaleString()} · Saldo inicial: Q${parseFloat(c.saldo_inicial).toFixed(2)} · Total ventas: Q${parseFloat(c.total_ventas).toFixed(2)}`;
+    document.getElementById('inpSaldoFinal').value = '';
+    abrirModal('modalCierre');
+  } else {
+    alert('No hay caja abierta');
+  }
+});
+
+
+async function abrirCaja() {
+  const saldo = parseFloat(document.getElementById('inpSaldoInicial').value);
+  if (isNaN(saldo)) { alert('Ingrese un saldo inicial válido'); return; }
+  try {
+    const res = await fetch('/api/caja/apertura', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id_sucursal: SUCURSAL_DEFAULT, saldo_inicial: saldo })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Error al abrir caja');
+    } else {
+      alert('✅ Caja abierta');
+      cerrarModal('modalApertura');
+      await fetchCajaActual();
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error al abrir caja');
+  }
+}
+
+async function cerrarCaja() {
+  const saldoFinal = parseFloat(document.getElementById('inpSaldoFinal').value);
+  const idCaja = document.getElementById('btnCerrarCaja').dataset.id_caja;
+  if (!idCaja) { alert('No se encontró la caja'); return; }
+  if (isNaN(saldoFinal)) { alert('Ingrese un saldo final válido'); return; }
+
+  try {
+    const res = await fetch('/api/caja/cierre', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ id_caja: parseInt(idCaja,10), saldo_final: saldoFinal })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Error al cerrar caja');
+    } else {
+      // mostrar resumen de cierre
+      const r = data.resumen || {};
+      alert(`Caja cerrada\nTotal ventas: Q${(r.total_ventas||0).toFixed(2)}\nEsperado en caja: Q${(r.esperado_en_caja||0).toFixed(2)}\nSaldo final reportado: Q${(r.saldo_final_reportado||0).toFixed(2)}\nDiferencia: Q${(r.diferencia||0).toFixed(2)}`);
+      cerrarModal('modalCierre');
+      await fetchCajaActual();
+    }
+  } catch (err) {
+    console.error(err);
+    alert('Error al cerrar caja');
+  }
+}
+
+// Inicializar estado de caja al cargar la página
+window.addEventListener('load', () => {
+  fetchCajaActual();
+});
+
+document.getElementById("btnPdfCaja").addEventListener("click", () => {
+  if (!idCajaActual) {
+    alert("No hay caja abierta ni cerrada");
+    return;
+  }
+  window.open(`/caja/cierre/pdf?id_caja=${idCajaActual}`, "_blank");
+});
+
+let searchTimeoutVenta;
+
+// ======== NUEVA FUNCIÓN: Abrir modal de productos ========
+// Abre modal y carga productos
+function abrirModalProducto() {
+  document.getElementById("modalBuscarProducto").classList.remove("hidden");
+  if (productosCache.length === 0) {
+    cargarProductos();
+  } else {
+    renderProductos(productosCache);
+  }
+}
+
+// Cierra modal
+function cerrarModalProducto() {
+  document.getElementById("modalBuscarProducto").classList.add("hidden");
+}
+
+// Buscar productos con debounce
+document.getElementById("buscadorProductoVenta").addEventListener("input", (e) => {
+  const texto = e.target.value.toLowerCase();
+  const filtrados = productosCache.filter(p =>
+    p.nombre.toLowerCase().includes(texto) ||
+    String(p.id_producto).includes(texto)
+  );
+  renderProductos(filtrados);
+});
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+}
+
+// ✅ Cargar productos con su precio de venta (precio final con ganancia)
+async function cargarProductosVenta(query = "") {
+  try {
+    const url = query && query.trim().length > 0
+      ? `/api/productos/select?q=${encodeURIComponent(query)}`
+      : '/api/productos/select';
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Error al obtener productos');
+    const productos = await res.json();
+    const tabla = document.getElementById("tablaProductosVenta");
+    tabla.innerHTML = "";
+
+    if (!Array.isArray(productos) || productos.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-gray-500">No se encontraron productos</td></tr>`;
+      return;
+    }
+
+    productos.forEach(p => {
+      const tr = document.createElement("tr");
+      const precio = parseFloat(p.precio_venta || 0).toFixed(2);
+
+      tr.innerHTML = `
+        <td class="p-2 border">${p.id_producto}</td>
+        <td class="p-2 border">${p.nombre}</td>
+        <td class="p-2 border">Q${precio}</td>
+        <td class="p-2 border text-center">
+          <button onclick="seleccionarProducto(${p.id_producto}, '${p.nombre}', ${precio})"
+            class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded">
+            Seleccionar
+          </button>
+        </td>
+      `;
+      tabla.appendChild(tr);
+    });
+  } catch (err) {
+    console.error("Error cargando productos:", err);
+    const tabla = document.getElementById("tablaProductosVenta");
+    tabla.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-red-500">Error al cargar productos</td></tr>`;
+  }
+}
+
+
+function renderCarrito() {
+  const tbody = document.getElementById("carrito");
+  tbody.innerHTML = "";
+  carrito.forEach((item, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="border px-2 py-1">${item.nombre}</td>
+      <td class="border px-2 py-1">${item.lote || "Sin lote"}</td>
+      <td class="border px-2 py-1">${item.fecha_venc || "Sin fecha"}</td>
+      <td class="border px-2 py-1 text-center">${item.cantidad}</td>
+      <td class="border px-2 py-1 text-right">Q${item.precio.toFixed(2)}</td>
+      <td class="border px-2 py-1 text-right">Q${item.subtotal.toFixed(2)}</td>
+      <td class="border px-2 py-1 text-center">
+        <button onclick="eliminarProducto(${i})"
+          class="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">
+          ❌
+        </button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("total").innerText = total.toFixed(2);
+}
+
+
+
+let adminAutorizador = null; // declarar arriba en el script
+
+// ✅ Seleccionar producto y usar precio con ganancia
+function seleccionarProducto(id, nombre, precio_venta) {
+  // usar precio_venta si existe, o convertir a número
+  const precioNumerico = parseFloat(precio_venta) || 0;
+
+  const btn = document.getElementById("btnSeleccionarProducto");
+  document.getElementById("producto").value = id;
+  btn.textContent = `${nombre} (Q${precioNumerico.toFixed(2)})`;
+  btn.dataset.nombre = nombre;
+  btn.dataset.precio = precioNumerico;
+  cerrarModalProducto();
+}
+
+// Ajustar agregarProducto()
+// ======== NUEVA FUNCIÓN: Agregar producto al carrito ========
+function agregarProducto() {
+  const id = parseInt(document.getElementById("producto").value);
+  const cantidad = parseInt(document.getElementById("cantidad").value);
+  const btn = document.getElementById("btnSeleccionarProducto");
+  const nombre = btn.dataset.nombre;
+  const precio = parseFloat(btn.dataset.precio);
+
+  if (!id || !nombre || isNaN(precio)) {
+    alert("Seleccione un producto válido.");
+    return;
+  }
+  if (!cantidad || cantidad <= 0) {
+    alert("Ingrese una cantidad válida.");
+    return;
+  }
+
+  const subtotal = +(cantidad * precio).toFixed(2);
+  carrito.push({ id, nombre, cantidad, precio, subtotal });
+  total = +(total + subtotal).toFixed(2);
+  renderCarrito();
+
+  // Limpiar
+  document.getElementById("producto").value = "";
+  document.getElementById("cantidad").value = 1;
+  btn.textContent = "Seleccione Producto";
+  delete btn.dataset.nombre;
+  delete btn.dataset.precio;
+}
+
+async function mostrarLoteMasCercano(idProducto) {
+  try {
+    const res = await fetch(`/api/lotes/proximo/${idProducto}`);
+    const data = await res.json();
+    if (data && data.fecha_vencimiento) {
+      document.getElementById("infoLoteProximo").innerText =
+        `🧾 Próximo lote vence el: ${new Date(data.fecha_vencimiento).toLocaleDateString()}`;
+    } else {
+      document.getElementById("infoLoteProximo").innerText = "⚠️ No hay lotes disponibles";
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+document.getElementById("buscarProducto").addEventListener("click", buscarPorCodigoBarras);
+document.getElementById("barcodeInput").addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    buscarPorCodigoBarras();
+  }
+});
+
+// === CONTROL DE STOCK ===
+async function obtenerStockProducto(idProducto) {
+  try {
+    const res = await fetch(`/api/stock/${idProducto}`);
+    if (!res.ok) throw new Error("Error al consultar stock");
+    return await res.json();
+  } catch (err) {
+    console.error("Error en obtenerStockProducto:", err);
+    return { cantidad: 0, loteProximo: null };
+  }
+}
+
+async function cargarTiposPago() {
+  const select = document.getElementById("tipoPago");
+  const res = await fetch("/api/tiposPago");
+  const tipos = await res.json();
+  select.innerHTML = '<option value="">Seleccione tipo de pago</option>';
+  tipos.forEach(t => {
+    select.innerHTML += `<option value="${t.id_tipo_pago}">${t.descripcion}</option>`;
+  });
+}
+document.addEventListener("DOMContentLoaded", cargarTiposPago);
+
+
+async function buscarPorCodigoBarras() {
+  const codigo = document.getElementById("barcodeInput").value.trim();
+  if (!codigo) return alert("Ingrese o escanee un código de barras.");
+
+  try {
+    const res = await fetch(`/api/productos/barcode/${codigo}`);
+    if (!res.ok) throw new Error("Error en servidor");
+    const producto = await res.json();
+
+    if (!producto || !producto.id_producto) {
+      alert("Producto no encontrado");
+      return;
+    }
+
+    // Rellenar el input oculto y el botón de producto
+    const input = document.getElementById("producto");
+    input.value = producto.id_producto;
+    input.dataset.nombre = producto.nombre;
+    input.dataset.precio = producto.precio_venta || producto.precio;
+
+    document.getElementById("btnSeleccionarProducto").textContent =
+      `${producto.nombre} · Q${parseFloat(producto.precio_venta || producto.precio).toFixed(2)}`;
+
+    // Mostrar lote más cercano
+    mostrarLoteMasCercano(producto.id_producto);
+
+  } catch (err) {
+    console.error("Error buscarPorCodigoBarras:", err);
+    alert("No se pudo buscar el producto por código de barras.");
+  }
+}
+
+    window.addEventListener("load", () => {
+      cargarProductos();
+    });
+    window.addEventListener("load", () => {
+    cargarFormasPago();
+    });
+  </script>
+</body>
+</html>

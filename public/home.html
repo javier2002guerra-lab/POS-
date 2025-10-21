@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel de Usuario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+  <!-- Barra superior -->
+  <header class="bg-blue-600 text-white p-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold">Bienvenido al Sistema</h1>
+    <button onclick="logout()" class="bg-red-500 px-3 py-1 rounded hover:bg-red-600">Cerrar Sesión</button>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="flex-grow p-6">
+    <h2 class="text-2xl font-semibold mb-6">Menú de usuario</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+     <a href="/ventas.html" class="bg-white p-6 rounded shadow hover:shadow-lg transition">
+  📦 Registrar Ventas
+     </a>
+
+      <a href="/productos.html" class="bg-white p-6 rounded shadow hover:shadow-lg transition">
+        🛒 Gestión de Productos
+      </a>
+      <a href="/perfil.html" class="bg-white p-6 rounded shadow hover:shadow-lg transition">
+        👤 Mi Perfil
+      </a>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-200 text-center p-3 text-sm">
+    © 2025 Sistema de Seguridad
+  </footer>
+
+  <script>
+    // Cierra sesión
+    async function logout() {
+      await fetch("/logout");
+      window.location.href = "/menu.html";
+    }
+
+
+  </script>
+</body>
+</html>

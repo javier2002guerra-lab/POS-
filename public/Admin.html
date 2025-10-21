@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Administrador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+    <h1 class="text-3xl font-bold text-center text-blue-700 mb-6">Panel de Administración</h1>
+
+    <div class="text-right mb-6">
+        <a href="/logout" class="inline-block bg-red-600 text-white py-2 px-4 rounded hover:bg-red-700">
+            Cerrar sesión
+        </a>
+    </div>
+
+    <div class="mb-4 text-right space-x-2">
+    <button onclick="showRegisterModal()" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700">
+        Registrar Usuario
+    </button>
+    <button onclick="verSucursales()" class="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700">
+        Ver Sucursales
+    </button>
+</div>
+
+
+<div id="sucursalesContainer" class="hidden mt-4 space-x-2 text-right">
+    
+</div>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full bg-white rounded-lg shadow-md">
+            <thead class="bg-blue-500 text-white">
+                <tr>
+                    <th class="py-2 px-4 text-left">Usuario</th>
+                    <th class="py-2 px-4 text-left">Rol</th>
+                    <th class="py-2 px-4 text-left">Estado</th>
+                    <th class="py-2 px-4 text-left">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="userTable" class="text-gray-700">
+                
+            </tbody>
+        </table>
+    </div>
+
+    <div id="message" class="text-center text-sm text-red-500 mt-4"></div>
+
+    
+    <div id="registerModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md shadow-lg">
+            <h3 class="text-xl font-semibold mb-4 text-green-600 text-center">Registro de Usuario</h3>
+            <form id="registerForm" class="space-y-4">
+                <div>
+                    <label for="newUsername" class="block text-sm font-medium text-gray-700">Usuario</label>
+                    <input type="text" id="newUsername" name="newUsername" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label for="newEmail" class="block text-sm font-medium text-gray-700">Correo electrónico</label>
+                    <input type="email" id="newEmail" name="newEmail" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label for="newPassword" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                    <input type="password" id="newPassword" name="newPassword" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    <p class="text-xs text-gray-500 mt-1">
+                        Debe tener entre 8 y 12 caracteres, incluir mayúsculas, minúsculas, números y especiales.
+                    </p>
+                </div>
+                <div class="flex justify-between">
+                    <button type="button" onclick="hideRegisterModal()" class="bg-gray-500 text-white py-2 px-4 rounded hover:bg-gray-600">Cancelar</button>
+                    <button type="submit" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700">Registrar</button>
+                </div>
+            </form>
+            <div id="registerMessage" class="mt-2 text-center text-sm text-red-500"></div>
+        </div>
+    </div>
+
+<button onclick="abrirModalCompra()" 
+  class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow">
+  + Registrar Compra
+</button>
+
+<!-- Modal Registrar Compra -->
+<div id="modalCompra" 
+     class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex justify-center items-center">
+  <div class="bg-white rounded-xl p-6 w-[700px] shadow-lg">
+    
+    <!-- Título -->
+    <h2 class="text-2xl font-bold mb-4 text-green-600 text-center">
+      🛒 Registrar Compra
+    </h2>
+
+    <!-- Buscador -->
+    <label class="block text-sm font-medium text-gray-700 mb-1">Buscar Producto</label>
+    <input type="text" id="buscadorCompraProducto"
+           placeholder="🔍 Escriba el nombre del producto..."
+           class="w-full border rounded px-3 py-2 mb-3 focus:ring-2 focus:ring-green-400">
+
+    <!-- Select dinámico de producto -->
+    <label class="block text-sm font-medium text-gray-700 mb-1">Producto</label>
+    <select id="id_producto" 
+            class="w-full border rounded px-3 py-2 mb-4">
+      <option value="">Seleccione un producto</option>
+    </select>
+    <!-- Código de Barras -->
+<div class="mt-3">
+  <label class="block text-sm font-medium text-gray-700">Código de Barras</label>
+  <input type="text" id="compra_barcode"
+        placeholder="Escanee o escriba el código de barras"
+        class="w-full border rounded px-3 py-2">
+</div>
+
+
+    <!-- Cantidad y precio -->
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Cantidad</label>
+        <input type="number" id="compra_cantidad"
+               class="w-full border rounded px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Precio Unitario</label>
+        <input type="number" step="0.01" id="compra_precio"
+               class="w-full border rounded px-3 py-2">
+      </div>
+    </div>
+    <div class="mt-3">
+  <label class="block text-sm font-medium text-gray-700">Porcentaje de ganancia (%)</label>
+  <input type="number" id="compra_ganancia" value="0"
+        class="w-full border rounded px-3 py-2" placeholder="Ej. 25">
+</div>
+
+
+    <!-- Fechas -->
+    <div class="grid grid-cols-2 gap-4 mt-3">
+      <div>
+  <label class="block text-sm font-medium text-gray-700">Fecha de Compra</label>
+  <input type="date" id="compra_fecha"
+        class="w-full border rounded px-3 py-2"
+        readonly>
+</div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Fecha de Vencimiento</label>
+        <input type="date" id="compra_vencimiento"
+              class="w-full border rounded px-3 py-2">
+      </div>
+    </div>
+
+    <!-- Lote -->
+    <div class="mt-3">
+      <label class="block text-sm font-medium text-gray-700">Lote</label>
+      <input type="text" id="compra_lote"
+             class="w-full border rounded px-3 py-2">
+    </div>
+
+    <!-- Botones -->
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="cerrarModalCompra()" 
+              class="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded">
+        ❌ Cancelar
+      </button>
+      <button type="button" onclick="guardarCompra()" 
+              class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded">
+        💾 Guardar
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<button onclick="abrirModalProducto()" 
+  class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow">
+  + Registrar Producto
+</button>
+<!-- Modal Producto -->
+<div id="modalProducto" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center">
+  <div class="bg-white p-6 rounded-lg w-96">
+    <h2 class="text-lg font-bold mb-4">Registrar Producto</h2>
+
+    <!-- Nombre -->
+    <label class="block mb-2">Nombre</label>
+    <input type="text" id="nombre_producto" class="w-full border rounded px-2 py-1 mb-2">
+
+    <!-- Descripción -->
+    <label class="block mb-2">Descripción</label>
+    <input type="text" id="descripcion_producto" class="w-full border rounded px-2 py-1 mb-2">
+
+    <div class="flex justify-end gap-2">
+      <button onclick="guardarProducto()" class="bg-green-600 text-white px-4 py-2 rounded">Guardar</button>
+      <button onclick="cerrarModalProducto()" class="bg-gray-400 text-white px-4 py-2 rounded">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar Producto -->
+ <button onclick="abrirModalEditarProducto()" 
+  class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg shadow">
+  ✏️ Editar Producto
+</button>
+<div id="modalEditarProducto" 
+     class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+  <div class="bg-white p-6 rounded-xl w-[700px] shadow-lg">
+    
+    <!-- Título -->
+    <h2 class="text-2xl font-bold mb-4 text-yellow-600 text-center flex items-center justify-center gap-2">
+      ✏️ Editar Productos
+    </h2>
+
+    <!-- Tabla de productos -->
+    <div class="overflow-x-auto mb-6">
+      <table class="min-w-full border border-gray-200 rounded-lg shadow-sm">
+  <thead class="bg-blue-600 text-white">
+    <tr>
+      <th class="p-2 text-left">ID</th>
+      <th class="p-2 text-left">Nombre</th>
+      <th class="p-2 text-left">Precio</th>
+      <th class="p-2 text-left">Empresa</th>
+      <th class="p-2 text-left">Departamento</th>
+      <th class="p-2 text-center">Acciones</th>
+    </tr>
+  </thead>
+  <tbody id="tablaProductos" class="divide-y divide-gray-200 text-gray-700">
+    <!-- Inicialmente vacío -->
+  </tbody>
+</table>
+
+    </div>
+  <input type="text" id="buscadorProducto" 
+  placeholder="🔍 Buscar producto..."
+  class="w-full mb-3 px-3 py-2 border rounded focus:ring-2 focus:ring-blue-400">
+
+    <!-- Formulario edición -->
+    <div class="space-y-3">
+      <input type="hidden" id="edit_id_producto">
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Nombre</label>
+        <input type="text" id="edit_nombre_producto" 
+               class="mt-1 w-full border rounded px-3 py-2 focus:ring-2 focus:ring-yellow-400">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Descripción</label>
+        <input type="text" id="edit_descripcion_producto" 
+               class="mt-1 w-full border rounded px-3 py-2 focus:ring-2 focus:ring-yellow-400">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Precio</label>
+        <input type="number" step="0.01" id="edit_precio_producto" 
+               class="mt-1 w-full border rounded px-3 py-2 focus:ring-2 focus:ring-yellow-400">
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Empresa</label>
+          <select id="edit_id_empresa" class="mt-1 w-full border rounded px-3 py-2"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Departamento</label>
+          <select id="edit_id_depto" class="mt-1 w-full border rounded px-3 py-2"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Presentación</label>
+          <select id="edit_id_presentacion" class="mt-1 w-full border rounded px-3 py-2"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Estantería</label>
+          <select id="edit_id_estanteria" class="mt-1 w-full border rounded px-3 py-2"></select>
+        </div>
+      </div>
+
+      <!-- Botones -->
+      <div class="flex justify-end gap-3 mt-4">
+        <button onclick="guardarEdicionProducto()" 
+                class="bg-yellow-500 hover:bg-yellow-600 text-white px-5 py-2 rounded shadow">
+          💾 Actualizar
+        </button>
+        <button onclick="cerrarModalEditarProducto()" 
+                class="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded shadow">
+          ❌ Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Botón para abrir listado -->
+<button onclick="abrirModalVerCompras()" class="bg-blue-600 text-white px-4 py-2 rounded">
+  📋 Ver Compras
+</button>
+
+<!-- Modal Ver Compras -->
+<div id="modalVerCompras" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center">
+  <div class="bg-white rounded-xl p-6 w-[600px] relative">
+    <h2 class="text-xl font-bold mb-4 text-center">Compras Registradas</h2>
+    <table class="w-full border border-gray-300">
+      <thead>
+        <tr class="bg-gray-200">
+          <th class="p-2 border">Producto</th>
+          <th class="p-2 border">Cantidad</th>
+          <th class="p-2 border">Precio</th>
+          <th class="p-2 border">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tablaCompras"></tbody>
+    </table>
+    <div class="flex justify-end mt-4">
+      <button onclick="cerrarModalVerCompras()" class="bg-gray-400 text-white px-4 py-2 rounded">
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+   <script>
+  // Bloquear el botón de retroceso del navegador
+  if (window.history && window.history.pushState) {
+    window.history.pushState(null, null, window.location.href);
+    window.onpopstate = function () {
+      window.history.go(1);  
+    };
+  }
+// Cargar departamentos desde la BD
+async function cargarDepartamentos() {
+  const select = document.getElementById('id_depto');
+  select.innerHTML = '<option value="">Seleccione un departamento</option>';
+
+  try {
+    const res = await fetch('/departamentos');
+    const deptos = await res.json();
+
+    deptos.forEach(d => {
+      const option = document.createElement('option');
+      option.value = d.id_depto;
+      option.textContent = d.nombre_depto;
+      select.appendChild(option);
+    });
+  } catch (err) {
+    console.error('Error cargando departamentos:', err);
+  }
+}
+
+
+// Abrir modal y cargar selects
+function abrirModalProducto() {
+  document.getElementById('modalProducto').classList.remove('hidden');
+  cargarDepartamentos();
+  cargarPresentaciones();
+}
+
+function cerrarModalProducto() {
+  document.getElementById('modalProducto').classList.add('hidden');
+}
+
+
+//cargar usuarios
+  async function loadUsers() {
+      const res = await fetch('/usuarios');
+      const users = await res.json();
+      const table = document.getElementById('userTable');
+      table.innerHTML = '';
+
+      users.forEach(user => {
+          const row = document.createElement('tr');
+          row.classList.add('border-b');
+          
+            const estado = user.activo ? (user.bloqueado ? 'Bloqueado' : 'Activo') : 'Inactivo';
+
+          row.innerHTML = `
+              <td class="py-2 px-4">${user.username}</td>
+              <td class="py-2 px-4">${user.rol}</td>
+              <td class="py-2 px-4">${estado}</td>
+              <td class="py-2 px-4 space-x-2">
+                  <button onclick="cambiarRol('${user.username}')" class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded">Cambiar Rol</button>
+                  <button onclick="bloquearUsuario('${user.username}', ${!user.bloqueado})" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">
+                      ${user.bloqueado ? 'Desbloquear' : 'Bloquear'}
+                  </button>
+                  <button onclick="cambiarEstadoUsuario('${user.username}', ${!user.activo})" 
+    class="bg-gray-700 hover:bg-gray-800 text-white px-2 py-1 rounded">
+    ${user.activo ? 'Desactivar' : 'Activar'}
+</button>
+
+              </td>
+          `;
+          table.appendChild(row);
+      });
+  }
+
+  async function cambiarRol(username) {
+      const nuevoRol = prompt(`Nuevo rol para ${username}: (Administrador, Supervisor, Usuario)`);
+      if (!nuevoRol) return;
+
+      const res = await fetch('/cambiarRol', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, rol: nuevoRol })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+          alert("Rol actualizado.");
+          loadUsers();
+      } else {
+          document.getElementById("message").textContent = "Error al cambiar rol.";
+      }
+  }
+
+  async function bloquearUsuario(username, bloquear) {
+      const res = await fetch('/bloquear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, bloquear })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+          alert("Estado actualizado.");
+          loadUsers();
+      } else {
+          document.getElementById("message").textContent = "Error al actualizar estado.";
+      }
+  }
+
+async function cambiarEstadoUsuario(username, activo) {
+    const accion = activo ? "activar" : "desactivar";
+    if (!confirm(`¿Seguro que deseas ${accion} al usuario ${username}?`)) return;
+
+    const res = await fetch('/cambiarEstadoUsuario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, activo })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+        alert(`Usuario ${accion} correctamente.`);
+        loadUsers();
+    } else {
+        document.getElementById("message").textContent = "Error al cambiar estado.";
+    }
+}
+
+
+  function showRegisterModal() {
+      document.getElementById('registerModal').classList.remove('hidden');
+  }
+
+  function hideRegisterModal() {
+      document.getElementById('registerModal').classList.add('hidden');
+  }
+
+  document.getElementById("registerForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const username = document.getElementById("newUsername").value;
+      const email = document.getElementById("newEmail").value;
+      const password = document.getElementById("newPassword").value;
+      const message = document.getElementById("registerMessage");
+
+      const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,12}$/;
+      if (!regex.test(password)) {
+          message.textContent = "Contraseña inválida.";
+          return;
+      }
+
+      const res = await fetch("http://localhost:3000/register", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ username, email, password, createdBy: 'admin' })
+});
+
+      const data = await res.json();
+
+      if (data.success) {
+          alert("Usuario registrado.");
+          hideRegisterModal();
+          loadUsers();
+      } else {
+          message.textContent = data.message;
+      }
+  });
+   window.addEventListener('pageshow', function(event) {
+    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+      window.location.href = '/menu.html'; 
+    }
+  });
+
+  loadUsers();
+  //ver sucursales
+ function verSucursales() {
+    const sucursales = [
+        { id: 1, nombre: "Sucursal Central" },
+        { id: 2, nombre: "Sucursal Norte" },
+        { id: 3, nombre: "Sucursal Sur" }
+    ];
+
+    const container = document.getElementById("sucursalesContainer");
+    container.innerHTML = ''; // Limpia contenido previo
+
+    sucursales.forEach(sucursal => {
+        const btn = document.createElement('button');
+        btn.textContent = sucursal.nombre;
+        btn.className = "bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700";
+        btn.onclick = () => {
+            alert(`Sucursal seleccionada: ${sucursal.nombre} (ID: ${sucursal.id})`);
+        };
+        container.appendChild(btn);
+    });
+
+    container.classList.remove('hidden'); // Muestra el contenedor
+}
+
+// ✅ Establecer automáticamente la fecha de hoy al abrir el modal de compra
+function abrirModalCompra() {
+  const modal = document.getElementById('modalCompra');
+  modal.classList.remove('hidden');
+
+  // Forzar actualización de fecha cuando el modal se muestra
+  const inputFecha = document.getElementById('compra_fecha');
+  if (inputFecha) {
+    const hoy = new Date();
+    const año = hoy.getFullYear();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    inputFecha.value = `${año}-${mes}-${dia}`;
+  } else {
+    console.error("⚠️ No se encontró el campo de fecha.");
+  }
+}
+
+// Además, cargar automáticamente la fecha al cargar la página (por si acaso)
+document.addEventListener('DOMContentLoaded', () => {
+  const inputFecha = document.getElementById('compra_fecha');
+  if (inputFecha) {
+    const hoy = new Date();
+    const año = hoy.getFullYear();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    inputFecha.value = `${año}-${mes}-${dia}`;
+  }
+});
+
+
+function cerrarModalCompra() {
+    document.getElementById('modalCompra').classList.add('hidden');
+}
+//Registrar compra
+async function guardarCompra() {
+  try {
+    const tipoCompra = "General";
+    const porcentajeGanancia = parseFloat(document.getElementById('compra_ganancia').value) || 0;
+
+    const producto = {
+  id_producto: parseInt(document.getElementById('id_producto').value) || 0,
+  codigo_barras: document.getElementById('compra_barcode').value || null, // 👈 agregado
+  cantidad: parseInt(document.getElementById('compra_cantidad').value) || 0,
+  precio_unitario: parseFloat(document.getElementById('compra_precio').value) || 0,
+  fecha_compra: document.getElementById('compra_fecha').value || new Date().toISOString().split('T')[0],
+  fecha_vencimiento: document.getElementById('compra_vencimiento').value || null,
+  lote: document.getElementById('compra_lote').value || null,
+  porcentaje_ganancia: porcentajeGanancia
+};
+
+    const data = { tipoCompra, productos: [producto] };
+
+    const res = await fetch('http://localhost:3000/compras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    if (res.ok) {
+      alert(result.mensaje);
+      cerrarModalCompra();
+      cargarCompras?.();
+    } else {
+      console.error('Error del servidor:', result);
+      alert('Error al guardar la compra: ' + result.error);
+    }
+
+  } catch (err) {
+    console.error('Error al guardar la compra:', err);
+    alert('Error al guardar la compra');
+  }
+}
+
+
+let searchTimeout;
+
+document.getElementById("buscadorProducto").addEventListener("input", e => {
+  clearTimeout(searchTimeout);
+  const query = e.target.value.trim();
+
+  if (query.length < 2) {
+    document.getElementById("tablaProductos").innerHTML = "";
+    return;
+  }
+
+  searchTimeout = setTimeout(() => {
+    cargarProductos(query);
+  }, 400); // debounce de 400ms
+});
+
+async function cargarProductos(query = "") {
+  try {
+    const res = await fetch(`/productos?q=${encodeURIComponent(query)}`);
+    const productos = await res.json();
+    const tabla = document.getElementById("tablaProductos");
+    tabla.innerHTML = "";
+
+    if (productos.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="6" class="text-center p-4 text-gray-500">No se encontraron productos</td></tr>`;
+      return;
+    }
+
+    productos.forEach(p => {
+      const fila = document.createElement("tr");
+      fila.innerHTML = `
+        <td class="p-2 border">${p.id_producto}</td>
+        <td class="p-2 border">${p.nombre}</td>
+        <td class="p-2 border">$${p.precio}</td>
+        <td class="p-2 border">${p.empresa}</td>
+        <td class="p-2 border">${p.depto}</td>
+        <td class="p-2 border text-center">
+          <button onclick="editarProducto(${p.id_producto})" 
+            class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded">Editar</button>
+          <button onclick="eliminarProducto(${p.id_producto})" 
+            class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">Eliminar</button>
+        </td>
+      `;
+      tabla.appendChild(fila);
+    });
+  } catch (err) {
+    console.error("Error cargando productos:", err);
+  }
+}
+
+async function eliminarProducto(id) {
+  if (!confirm("¿Seguro que quieres eliminar este producto?")) return;
+  try {
+    const res = await fetch(`/productos/${id}`, { method: "DELETE" });
+    const result = await res.json();
+    alert(result.message);
+    cargarProductos();
+  } catch (err) {
+    console.error("Error al eliminar:", err);
+  }
+}
+
+// Guardar producto
+// Guardar producto (solo nombre y descripción)
+async function guardarProducto() {
+  try {
+    const data = {
+      nombre: document.getElementById('nombre_producto').value,
+      descripcion: document.getElementById('descripcion_producto').value
+    };
+
+    const res = await fetch('/guardar-producto', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    alert(result.message);
+
+    if (res.ok) cerrarModalProducto();
+  } catch (err) {
+    console.error('Error al registrar producto:', err);
+    alert('Error al registrar producto');
+  }
+}
+
+async function cargarOpciones(url, selectId, valueField, textField) {
+  const select = document.getElementById(selectId);
+  if (!select) {
+    console.warn(`⚠️ Select con id="${selectId}" no existe en el DOM.`);
+    return;
+  }
+
+  select.innerHTML = '<option value="">Seleccione una opción</option>';
+
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('La respuesta no es un array');
+
+    data.forEach((item, idx) => {
+      // normalizar keys a lower case
+      const lower = Object.fromEntries(
+        Object.entries(item).map(([k, v]) => [k.toLowerCase(), v])
+      );
+
+      const value = lower[valueField.toLowerCase()];
+      let text = lower[textField.toLowerCase()];
+
+      if (value == null) {
+        console.debug(`⚠️ "${valueField}" no encontrado en item ${idx}. Keys:`, Object.keys(item));
+        return; // saltar este item
+      }
+
+      if (text == null || text === '') {
+        const firstString = Object.values(lower).find(v => typeof v === 'string' && v.trim?.());
+        text = firstString ?? `[sin nombre] (#${value})`;
+        console.debug(`⚠️ "${textField}" no encontrado en item ${idx}. Keys:`, Object.keys(item));
+      }
+
+      select.add(new Option(text, value));
+    });
+  } catch (err) {
+    console.error(`❌ Error cargando ${url}:`, err);
+  }
+}
+//abrir modal producto
+function abrirModalProducto() {
+  document.getElementById("modalProducto").classList.remove("hidden");
+}
+
+
+function abrirModalCompra() {
+  document.getElementById("modalCompra").classList.remove("hidden");
+  cargarOpciones("/api/productos/select", "id_producto", "id_producto", "nombre");
+}
+
+let editId = null;
+
+  async function abrirModalVerCompras() {
+    await cargarCompras();
+    document.getElementById("modalVerCompras").classList.remove("hidden");
+  }
+  function cerrarModalVerCompras() {
+    document.getElementById("modalVerCompras").classList.add("hidden");
+  }
+
+async function cargarCompras() {
+  try {
+    // Ya no es necesario enviar la fecha, el servidor se encarga de obtener las de hoy
+    const res = await fetch(`/api/compras`); 
+    const compras = await res.json();
+    const tabla = document.getElementById("tablaCompras");
+    tabla.innerHTML = '';
+
+    if (!Array.isArray(compras) || compras.length === 0) {
+      tabla.innerHTML = `
+        <tr>
+          <td colspan="4" class="text-center p-4 text-gray-500">
+            📭 No hay compras registradas el día de hoy.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    compras.forEach(c => {
+      const fila = document.createElement('tr');
+      // Formateamos el precio a 2 decimales
+      const precioFormateado = parseFloat(c.precio).toFixed(2);
+      
+      fila.innerHTML = `
+        <td class="p-2 border">${c.producto}</td>
+        <td class="p-2 border">${c.cantidad}</td>
+        <td class="p-2 border">Q${precioFormateado}</td>
+        <td class="p-2 border">
+          <button onclick="editarCompra(${c.id_compra})" 
+            class="bg-yellow-500 hover:bg-yellow-600 text-white px-2 py-1 rounded">
+            Editar
+          </button>
+          <button onclick="eliminarCompra(${c.id_compra})" 
+            class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded">
+            Eliminar
+          </button>
+        </td>
+      `;
+      tabla.appendChild(fila);
+    });
+  } catch (err) {
+    console.error('Error en cargarCompras:', err);
+    // Añade un mensaje de error en la tabla para el usuario
+    const tabla = document.getElementById("tablaCompras");
+    tabla.innerHTML = `
+      <tr>
+        <td colspan="4" class="text-center p-4 text-red-500">
+          ❌ Error al cargar las compras. Revise la consola.
+        </td>
+      </tr>`;
+  }
+}
+
+
+  async function eliminarCompra(id) {
+    if (!confirm("¿Seguro que quieres eliminar esta compra?")) return;
+    await fetch(`http://localhost:3000/api/compras/${id}`, { method: 'DELETE' });
+    cargarCompras();
+  }
+
+async function editarCompra(id) {
+  const res = await fetch(`/api/compras`);
+  const compras = await res.json();
+  const c = compras.find(comp => comp.id_compra === id);
+  if (!c) {
+    alert("No se encontró la compra");
+    return;
+  }
+
+  // Precargar en modal
+  document.getElementById("id_producto").value = c.id_producto || "";
+  document.getElementById("compra_cantidad").value = c.cantidad;
+  document.getElementById("compra_precio").value = c.precio;
+  document.getElementById("compra_fecha").value = c.fecha.split("T")[0];
+  document.getElementById("compra_vencimiento").value = c.vencimiento ? c.vencimiento.split("T")[0] : "";
+  document.getElementById("compra_lote").value = c.lote || "";
+
+  editId = id;
+
+  async function guardarCompraEditada() {
+    if (editId == null) return;
+
+    const data = {
+      id_producto: parseInt(document.getElementById("id_producto").value),
+      cantidad: parseInt(document.getElementById("compra_cantidad").value),
+      precio_unitario: parseFloat(document.getElementById("compra_precio").value),
+      fecha: document.getElementById("compra_fecha").value,
+      vencimiento: document.getElementById("compra_vencimiento").value,
+      lote: document.getElementById("compra_lote").value
+    };
+
+    const res = await fetch(`/api/compras/${editId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    if (res.ok) {
+      alert("Compra actualizada correctamente");
+      cerrarModalCompra();
+      cargarCompras();
+    } else {
+      alert("Error al actualizar: " + result.error);
+    }
+  }
+
+  cerrarModalVerCompras();
+  abrirModalCompra();
+}
+
+function abrirModalEditarProducto() {
+  document.getElementById("modalEditarProducto").classList.remove("hidden");
+
+  // cargar selects igual que en registrar
+  cargarOpciones("/api/empresas", "edit_id_empresa", "id_empresa", "nombre");
+  cargarOpciones("/api/departamentos", "edit_id_depto", "id_depto", "nombre");
+  cargarOpciones("/api/presentaciones", "edit_id_presentacion", "id_presentacion", "descripcion");
+  cargarOpciones("/api/estanterias", "edit_id_estanteria", "id_estanteria", "ubicacion");
+}
+
+function cerrarModalEditarProducto() {
+  document.getElementById("modalEditarProducto").classList.add("hidden");
+}
+
+async function editarProducto(id) {
+  try {
+    const res = await fetch(`/productos/${id}`);
+    const producto = await res.json();
+
+    document.getElementById("edit_id_producto").value = producto.id_producto;
+    document.getElementById("edit_nombre_producto").value = producto.nombre;
+    document.getElementById("edit_descripcion_producto").value = producto.descripcion;
+    document.getElementById("edit_precio_producto").value = producto.precio;
+    document.getElementById("edit_id_empresa").value = producto.id_empresa;
+    document.getElementById("edit_id_depto").value = producto.id_depto;
+    document.getElementById("edit_id_presentacion").value = producto.id_presentacion;
+    document.getElementById("edit_id_estanteria").value = producto.id_estanteria;
+
+    abrirModalEditarProducto();
+  } catch (err) {
+    console.error("Error cargando producto:", err);
+    alert("No se pudo cargar el producto");
+  }
+}
+
+// Guardar edición
+async function guardarEdicionProducto() {
+  try {
+    const id = document.getElementById("edit_id_producto").value;
+    const data = {
+      nombre: document.getElementById("edit_nombre_producto").value,
+      descripcion: document.getElementById("edit_descripcion_producto").value,
+      precio: parseFloat(document.getElementById("edit_precio_producto").value),
+      id_empresa: parseInt(document.getElementById("edit_id_empresa").value),
+      id_depto: parseInt(document.getElementById("edit_id_depto").value),
+      id_presentacion: parseInt(document.getElementById("edit_id_presentacion").value),
+      id_estanteria: parseInt(document.getElementById("edit_id_estanteria").value)
+    };
+
+    const res = await fetch(`/productos/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    alert(result.message);
+
+    if (res.ok) {
+      cerrarModalEditarProducto();
+      cargarProductos(); 
+    }
+  } catch (err) {
+    console.error("Error al actualizar producto:", err);
+    alert("Error al actualizar producto");
+  }
+}
+
+cargarProductos();
+
+let searchCompraTimeout;
+
+document.getElementById("buscadorCompraProducto").addEventListener("input", e => {
+  clearTimeout(searchCompraTimeout);
+  const query = e.target.value.trim();
+
+  if (query.length < 2) {
+    document.getElementById("id_producto").innerHTML = "<option value=''>Seleccione un producto</option>";
+    return;
+  }
+
+  searchCompraTimeout = setTimeout(() => {
+    cargarProductosCompra(query);
+  }, 400);
+});
+
+async function cargarProductosCompra(query = "") {
+  try {
+    const res = await fetch(`/productos?q=${encodeURIComponent(query)}`);
+    const productos = await res.json();
+    const select = document.getElementById("id_producto");
+    select.innerHTML = "";
+
+    if (productos.length === 0) {
+      select.innerHTML = `<option value="">No se encontraron productos</option>`;
+      return;
+    }
+
+    productos.forEach(p => {
+      const option = document.createElement("option");
+      option.value = p.id_producto;
+      option.textContent = `${p.id_producto} - ${p.nombre} (Q${parseFloat(p.precio).toFixed(2)})`;
+      select.appendChild(option);
+    });
+  } catch (err) {
+    console.error("Error cargando productos:", err);
+  }
+}
+
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Login Seguro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+
+<body class="bg-gray-100 flex justify-center items-center h-screen">
+    <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
+    <h2 class="text-2xl font-bold mb-6 text-center text-blue-600">Acceso Seguro</h2>
+    
+    <!-- Formulario de Login -->
+    <form id="loginForm" class="space-y-4">
+        <div>
+            <label for="username" class="block text-sm font-medium text-gray-700">Usuario</label>
+            <input type="text" id="username" name="username" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+        </div>
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700">Contraseña</label>
+            <input type="password" id="password" name="password" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+            <p id="passwordHint" class="text-xs text-gray-500 mt-1">
+                La contraseña debe tener entre 8 y 12 caracteres, incluir mayúsculas, minúsculas, números y especiales.
+            </p>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">Ingresar</button>
+    </form>
+
+    <div class="mt-4 text-center space-y-2">
+        <a href="#" class="text-sm text-blue-500 hover:underline" onclick="recoverPassword()">¿Olvidaste tu contraseña?</a>
+        <br>
+        <a href="#" id="registerLink" class="text-sm text-green-500 hover:underline hidden" onclick="showRegister()">Registrar cuenta</a>
+    </div>
+    <div id="message" class="mt-4 text-center text-sm text-red-500"></div>
+
+    <!-- Formulario para crear usuario (visible solo para admins, puedes controlar su visibilidad en JS) -->
+    <div id="createUserSection" class="hidden mt-8 border-t pt-6">
+        <h3 class="text-xl font-semibold mb-4 text-green-600 text-center">Crear Nuevo Usuario</h3>
+        <form id="createUserForm" class="space-y-4">
+            <div>
+                <label for="newUsername" class="block text-sm font-medium text-gray-700">Usuario</label>
+                <input type="text" id="newUsername" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md" />
+            </div>
+            <div>
+                <label for="newEmail" class="block text-sm font-medium text-gray-700">Correo electrónico</label>
+                <input type="email" id="newEmail" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md" />
+            </div>
+            <div>
+                <label for="newPassword" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                <input type="password" id="newPassword" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md" />
+                <p class="text-xs text-gray-500 mt-1">
+                    8-12 caracteres, mayúsculas, minúsculas, números y caracteres especiales.
+                </p>
+            </div>
+            <div>
+                <label for="newRol" class="block text-sm font-medium text-gray-700">Rol</label>
+                <select id="newRol" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    <option value="Usuario">Usuario</option>
+                    <option value="Supervisor">Supervisor</option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700">Crear Usuario</button>
+        </form>
+        <div id="createUserMessage" class="mt-2 text-center text-sm text-red-500"></div>
+    </div>
+</div>
+
+<!-- Formulario para desbloquear usuario (solo para administradores) -->
+<div id="unblockUserSection" class="hidden mt-8 border-t pt-6">
+    <h3 class="text-xl font-semibold mb-4 text-red-600 text-center">Desbloquear Usuario</h3>
+    <form id="unblockUserForm" class="space-y-4">
+        <div>
+            <label for="unblockUsername" class="block text-sm font-medium text-gray-700">Nombre de usuario</label>
+            <input type="text" id="unblockUsername" required class="mt-1 block w-full p-2 border border-gray-300 rounded-md" />
+        </div>
+        <button type="submit" class="w-full bg-red-600 text-white py-2 rounded-md hover:bg-red-700">Desbloquear</button>
+    </form>
+    <div id="unblockMessage" class="mt-2 text-center text-sm text-red-500"></div>
+</div>
+
+    <script>
+  // Bloquear botón de retroceso del navegador
+  if (window.history && window.history.pushState) {
+    window.history.pushState(null, null, window.location.href);
+    window.onpopstate = function () {
+      window.history.go(1);
+    };
+  }
+
+  let attempts = 0;
+  let currentUser = "";
+  let currentRole = "";
+
+  document.getElementById("loginForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const message = document.getElementById("message");
+
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,12}$/;
+    if (!regex.test(password)) {
+      message.textContent = "Contraseña inválida.";
+      return;
+    }
+
+    try {
+      const res = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        currentUser = username;
+        currentRole = data.rol;
+
+        if (currentRole === "Administrador") {
+          window.location.href = "/admin";  // Redirige a panel admin
+        } else {
+          window.location.href = "/home";   // Redirige a usuario normal
+        }
+      } else {
+        attempts++;
+        message.textContent = data.message;
+        if (attempts >= 3) {
+          message.textContent = "Usuario bloqueado por intentos fallidos.";
+        }
+      }
+    } catch (error) {
+      message.textContent = "Error de conexión.";
+      console.error("Error en fetch /login:", error);
+    }
+  });
+
+  function recoverPassword() {
+    const email = prompt("Ingrese su correo para recuperar contraseña:");
+    if (email) {
+      fetch("/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email })
+      }).then(res => res.json()).then(data => {
+        alert(data.message);
+      });
+    }
+  }
+
+  function showRegister() {
+    if (currentRole !== "Administrador") {
+      alert("Acceso denegado. Solo administradores pueden registrar usuarios.");
+      return;
+    }
+    document.getElementById("registerModal").classList.remove("hidden");
+  }
+
+  function hideRegister() {
+    document.getElementById("registerModal").classList.add("hidden");
+  }
+
+  document.getElementById("registerForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const username = document.getElementById("newUsername").value.trim();
+    const email = document.getElementById("newEmail").value.trim();
+    const password = document.getElementById("newPassword").value.trim();
+    const message = document.getElementById("registerMessage");
+
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,12}$/;
+    if (!regex.test(password)) {
+      message.textContent = "Contraseña inválida.";
+      return;
+    }
+
+    try {
+      const res = await fetch("/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, email, password, createdBy: currentUser })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        alert("Registro exitoso. Ahora puedes iniciar sesión.");
+        hideRegister();
+      } else {
+        message.textContent = data.message;
+      }
+    } catch (error) {
+      message.textContent = "Error al registrar usuario.";
+      console.error("Error en fetch /register:", error);
+    }
+  });
+
+  document.getElementById('createUserForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const username = document.getElementById('newUsername').value.trim();
+    const email = document.getElementById('newEmail').value.trim();
+    const password = document.getElementById('newPassword').value;
+    const rol = document.getElementById('newRol').value;
+    const message = document.getElementById('createUserMessage');
+
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,12}$/;
+    if (!regex.test(password)) {
+      message.textContent = "Contraseña inválida. Debe cumplir requisitos.";
+      return;
+    }
+
+    const createdBy = currentUser || "admin"; 
+
+    try {
+      const res = await fetch('/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password, createdBy, rol })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        alert('Usuario creado exitosamente.');
+        message.textContent = '';
+        document.getElementById('createUserForm').reset();
+        loadUsers(); 
+      } else {
+        message.textContent = data.message || 'Error creando usuario.';
+      }
+    } catch (err) {
+      message.textContent = 'Error de conexión.';
+    }
+  });
+
+  // Formulario para desbloquear usuario
+document.getElementById("unblockUserForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const username = document.getElementById("unblockUsername").value.trim();
+  const message = document.getElementById("unblockMessage");
+
+  if (!username) {
+    message.textContent = "Debes ingresar un nombre de usuario.";
+    return;
+  }
+
+  try {
+    const res = await fetch("/desbloquearUsuario", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+      message.textContent = "Usuario desbloqueado correctamente.";
+      document.getElementById("unblockUserForm").reset();
+    } else {
+      message.textContent = data.message || "No se pudo desbloquear.";
+    }
+  } catch (err) {
+    message.textContent = "Error de conexión.";
+    console.error("Error al desbloquear:", err);
+  }
+});
+ window.addEventListener('pageshow', function(event) {
+    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+      window.location.href = '/menu.html'; 
+    }
+  });
+
+
+</script>
+
+</body>
+</html> 
