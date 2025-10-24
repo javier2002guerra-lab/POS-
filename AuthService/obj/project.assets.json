@@ -1757,11 +1757,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\AuthService\\AuthService.csproj",
+      "projectUniqueName": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\authservice\\AuthService.csproj",
       "projectName": "AuthService",
-      "projectPath": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\AuthService\\AuthService.csproj",
+      "projectPath": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\authservice\\AuthService.csproj",
       "packagesPath": "C:\\Users\\kmx20\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\AuthService\\obj\\",
+      "outputPath": "C:\\Users\\kmx20\\OneDrive\\Documentos\\POS\\authservice\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
@@ -1840,7 +1840,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.305/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.306/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

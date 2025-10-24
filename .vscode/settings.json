@@ -1,0 +1,9 @@
+{
+    "appService.preDeployTask": "publish-release",
+    "appService.deploySubpath": "AuthService\\bin\\Release\\net9.0\\publish",
+    "appService.zipIgnorePattern": [
+        "node_modules{,/**}",
+        ".vscode{,/**}"
+    ],
+    "appService.defaultWebAppToDeploy": "/subscriptions/6e2cfd13-5fbe-41cd-9d1d-613dc393c848/resourceGroups/POS_group-a4cb/providers/Microsoft.Web/sites/POS"
+}

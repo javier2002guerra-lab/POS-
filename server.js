@@ -69,18 +69,18 @@ function guardarCompra() {
     .catch(err => console.error(err));
 }
 
-// Configuración para la base de datos en SmarterASP.NET
 const config = {
-    user: 'db_abf5d7_seguridad_admin',   // tu usuario en SmarterASP
-    password: 'Buenas123$',              // tu contraseña (ojo con el $)
-    server: 'SQL1002.site4now.net',      // servidor remoto
-    database: 'db_abf5d7_seguridad',     // nombre exacto de la BD
-    port: 1433,                          // puerto por defecto para SQL Server
-    options: {
-        encrypt: true,                   // necesario para conexión remota
-        trustServerCertificate: true     // permite certificados no verificados
-    }
+  user: process.env.DB_USER,
+  password: process.env.DB_PASS,
+  server: process.env.DB_SERVER,
+  database: process.env.DB_NAME,
+  port: 1433,
+  options: {
+    encrypt: true,
+    trustServerCertificate: true
+  }
 };
+
 
 // Crear el pool de conexión
 const poolPromise = new sql.ConnectionPool(config)
@@ -1447,11 +1447,7 @@ app.get('/resetpassword', (req, res) => {
 app.get('/menu', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'menu.html'));
 });
-
-// Iniciar servidor
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en el puerto ${PORT}`);
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+    console.log(`Servidor corriendo en puerto ${port}`);
 });
-;
